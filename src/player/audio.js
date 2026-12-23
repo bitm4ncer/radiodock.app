@@ -126,7 +126,17 @@ function ensureKeepAlive() {
   return keepAlive;
 }
 
+// Only iOS needs the keeper. In Chromium the short loop hijacks the media
+// session: Linux MPRIS then reports "Stopped" without title or station, so
+// desktop media widgets never show RadioDock.
+export function needsSessionKeepAlive(nav = globalThis.navigator) {
+  const ua = nav?.userAgent ?? '';
+  // iPadOS identifies as a Mac; touch points tell them apart.
+  return /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && nav.maxTouchPoints > 1);
+}
+
 function startSessionKeepAlive() {
+  if (!needsSessionKeepAlive()) return;
   keepAliveWanted = true;
   const el = ensureKeepAlive();
   if (!el || !el.paused) return;
